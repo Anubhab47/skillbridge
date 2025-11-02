@@ -1,0 +1,108 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.rejectApplication = exports.acceptApplication = exports.getApplicationsByQuery = exports.getApplicationById = exports.createApplication = void 0;
+const application_model_1 = __importDefault(require("./application.model"));
+const mongoose_1 = __importDefault(require("mongoose"));
+const user_model_1 = __importDefault(require("../user/user.model"));
+// Business logic for creating an application
+const createApplication = async (userID, content, skills) => {
+    // Find user - assuming userID contains the user's _id or identifier
+    const user = await user_model_1.default.findById(userID);
+    if (!user) {
+        throw new Error("User not found");
+    }
+    // Create application with optional skills
+    const applicationData = {
+        user: user._id,
+        content: content
+    };
+    if (skills && Array.isArray(skills)) {
+        applicationData.skills = skills;
+    }
+    const application = new application_model_1.default(applicationData);
+    await application.save();
+    return application;
+};
+exports.createApplication = createApplication;
+// Get application by ID
+const getApplicationById = async (id) => {
+    if (!mongoose_1.default.Types.ObjectId.isValid(id)) {
+        throw new Error("Invalid application ID");
+    }
+    const application = await application_model_1.default.findById(id).populate('user', 'username email');
+    if (!application) {
+        throw new Error("Application not found");
+    }
+    return application;
+};
+exports.getApplicationById = getApplicationById;
+// Get applications by query (with pagination and filtering)
+const getApplicationsByQuery = async (filters, page, limit) => {
+    const filter = {};
+    // Add filters based on query parameters
+    if (filters.userId) {
+        filter.user = filters.userId;
+    }
+    if (filters.accepted !== undefined) {
+        filter.status = filters.accepted ? 'accepted' : 'pending';
+    }
+    if (filters.skills) {
+        const skillsArray = Array.isArray(filters.skills) ? filters.skills : [filters.skills];
+        filter.skills = { $in: skillsArray };
+    }
+    const skip = (page - 1) * limit;
+    // Get total count for pagination
+    const total = await application_model_1.default.countDocuments(filter);
+    // Get applications with pagination and populate references
+    const applications = await application_model_1.default
+        .find(filter)
+        .populate('user', 'username email')
+        .populate('opportunity', 'title description')
+        .sort({ appliedAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean();
+    return {
+        applications,
+        pagination: {
+            current: page,
+            limit: limit,
+            total,
+            pages: Math.ceil(total / limit)
+        }
+    };
+};
+exports.getApplicationsByQuery = getApplicationsByQuery;
+// Accept application
+const acceptApplication = async (id) => {
+    if (!mongoose_1.default.Types.ObjectId.isValid(id)) {
+        throw new Error("Invalid application ID");
+    }
+    const application = await application_model_1.default.findByIdAndUpdate(id, {
+        accepted: true,
+        viewed: true // Mark as viewed when accepting
+    }, { new: true }).populate('user', 'username email');
+    if (!application) {
+        throw new Error("Application not found");
+    }
+    return application;
+};
+exports.acceptApplication = acceptApplication;
+// Reject application
+const rejectApplication = async (id) => {
+    if (!mongoose_1.default.Types.ObjectId.isValid(id)) {
+        throw new Error("Invalid application ID");
+    }
+    const application = await application_model_1.default.findByIdAndUpdate(id, {
+        accepted: false,
+        viewed: true // Mark as viewed when rejecting
+    }, { new: true }).populate('user', 'username email');
+    if (!application) {
+        throw new Error("Application not found");
+    }
+    return application;
+};
+exports.rejectApplication = rejectApplication;

@@ -1,0 +1,38 @@
+<div class="chat-area">
+  <div class="chat-area-header">
+    <div class="avatar">👤</div>
+    <div>
+      <div class="chat-area-name">Messages</div>
+      <div class="chat-area-status">
+        {{ isTyping ? 'Someone is typing...' : 'Online' }}
+      </div>
+    </div>
+  </div>
+
+  <div class="messages-container" #messagesContainer>
+    <div
+      *ngFor="let message of messages"
+      class="message"
+      [class.own]="message.isOwn"
+    >
+      <div class="message-bubble">
+        {{ message.content }}
+        <div class="message-time">{{ message.timestamp | date:'shortTime' }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="input-area">
+    <textarea
+      class="message-input"
+      placeholder="Type a message..."
+      [(ngModel)]="newMessage"
+      (keydown.enter)="$event.preventDefault(); sendMessage()"
+      (input)="handleTyping()"
+      rows="1"
+    ></textarea>
+    <button class="send-button" (click)="sendMessage()">
+      <img src="assets/icons/send.svg" alt="Send" />
+    </button>
+  </div>
+</div>

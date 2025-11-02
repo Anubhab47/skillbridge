@@ -1,0 +1,11 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const opportunities_controller_1 = require("./opportunities.controller");
+const router = (0, express_1.Router)();
+router.get('/', opportunities_controller_1.listOpportunities);
+router.get('/:id', opportunities_controller_1.getOpportunity);
+router.post('/', opportunities_controller_1.createOpportunity);
+router.put('/:id', opportunities_controller_1.updateOpportunity);
+router.delete('/:id', opportunities_controller_1.deleteOpportunity);
+exports.default = router;
